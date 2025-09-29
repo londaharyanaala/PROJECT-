@@ -6,16 +6,21 @@ interface EventWithPriceInfo extends CollegeEvent {
   priceInfo: EventPriceClassifierOutput;
 }
 
+async function getEventsWithPriceInfo(): Promise<EventWithPriceInfo[]> {
+    const eventsWithPriceInfo: EventWithPriceInfo[] = [];
+    for (const event of events) {
+        const priceInfo = await shouldDisplayPrice({
+            category: event.category,
+            popularity: event.popularity,
+        });
+        eventsWithPriceInfo.push({ ...event, priceInfo });
+    }
+    return eventsWithPriceInfo;
+}
+
+
 export default async function EventsSection() {
-  const eventsWithPriceInfo: EventWithPriceInfo[] = await Promise.all(
-    events.map(async (event) => {
-      const priceInfo = await shouldDisplayPrice({
-        category: event.category,
-        popularity: event.popularity,
-      });
-      return { ...event, priceInfo };
-    })
-  );
+  const eventsWithPriceInfo = await getEventsWithPriceInfo();
 
   return (
     <section id="events" className="py-16 md:py-24 bg-background">
