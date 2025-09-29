@@ -7,29 +7,25 @@ interface EventWithPriceInfo extends CollegeEvent {
 }
 
 async function getEventsWithPriceInfo(): Promise<EventWithPriceInfo[]> {
-  const eventsWithPriceInfo: EventWithPriceInfo[] = [];
-
-  for (const event of events) {
-    try {
-      const priceInfo = await shouldDisplayPrice({
-        category: event.category,
-        popularity: event.popularity,
-      });
-      eventsWithPriceInfo.push({ ...event, priceInfo });
-    } catch (error) {
+  const priceChecks = events.map(event => 
+    shouldDisplayPrice({
+      category: event.category,
+      popularity: event.popularity,
+    }).catch(error => {
       console.error(`Failed to get price info for event: ${event.title}`, error);
-      // Fallback to a default value if the AI call fails
-      eventsWithPriceInfo.push({
-        ...event,
-        priceInfo: {
-          displayPrice: event.price > 0,
-          reason: "Could not determine price display rules.",
-        },
-      });
-    }
-  }
+      return {
+        displayPrice: event.price > 0,
+        reason: "Could not determine price display rules.",
+      };
+    })
+  );
 
-  return eventsWithPriceInfo;
+  const priceInfos = await Promise.all(priceChecks);
+
+  return events.map((event, index) => ({
+    ...event,
+    priceInfo: priceInfos[index],
+  }));
 }
 
 export default async function EventsSection() {
